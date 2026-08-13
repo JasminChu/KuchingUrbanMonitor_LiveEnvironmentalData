@@ -48,6 +48,25 @@
         // --- DATA FETCHING ---
         async function loadDistrictData(lat, lon, name) {
             try {
+
+                const pm25 = aqiData.list[0].components.pm2_5;
+                const numericAqi = calculateAqiNumber(pm25);
+                const aqiValue = aqiData.list[0].main.aqi; // 1 to 5 scale
+                const aqiInfo = aqiLevels[aqiValue] || aqiLevels[1];
+
+                // Update the numerical AQI element
+                document.getElementById('val-aqi').innerText = numericAqi;
+
+                const labelEl = document.getElementById('val-aqi-label');
+                labelEl.innerText = aqiInfo.label;
+                labelEl.className = `text-lg font-bold ml-2 ${aqiInfo.color}`;
+
+                document.getElementById('val-aqi-desc').innerText = `PM2.5: ${pm25.toFixed(1)} µg/m³ — ${aqiInfo.desc}`;
+
+
+
+
+
                 document.getElementById('sync-status').innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-2"></i> Syncing...`;
 
                 const response = await fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric`);
@@ -93,6 +112,26 @@
 
         // --- BUILD TOP GRID ---
         async function buildGrid() {
+            const pm25 = aqiData.list[0].components.pm2_5;
+            const numericAqi = calculateAqiNumber(pm25);
+            const aqiValue = aqiData.list[0].main.aqi;
+            const aqiInfo = aqiLevels[aqiValue] || aqiLevels[1];
+
+            card.innerHTML = `
+                <p class="text-[10px] font-black text-slate-400 uppercase tracking-tighter">${d.name}</p>
+                <div class="flex justify-between items-end mt-1">
+                    <p class="text-xl font-extrabold text-slate-800">${Math.round(data.main.temp)}°</p>
+                    <div class="text-right">
+                        <p class="text-[9px] font-bold ${aqiInfo.color}">AQI: ${numericAqi} ${aqiInfo.label}</p>
+                        <p class="text-[9px] font-bold ${data.main.humidity > 80 ? 'text-blue-500' : 'text-slate-400'}">H: ${data.main.humidity}%</p>
+                    </div>
+                </div>
+            `;
+
+
+
+
+
             const container = document.getElementById('district-grid');
             container.innerHTML = '';
 
@@ -113,6 +152,17 @@
                 `;
                 container.appendChild(card);
             }
+        }
+
+        // Calculate US EPA AQI number based on PM2.5 concentration (µg/m³)
+        function calculateAqiNumber(pm25) {
+            if (pm25 <= 12.0) return Math.round(((50 - 0) / (12.0 - 0)) * (pm25 - 0) + 0);
+            if (pm25 <= 35.4) return Math.round(((100 - 51) / (35.4 - 12.1)) * (pm25 - 12.1) + 51);
+            if (pm25 <= 55.4) return Math.round(((150 - 101) / (55.4 - 35.5)) * (pm25 - 35.5) + 101);
+            if (pm25 <= 150.4) return Math.round(((200 - 151) / (150.4 - 55.5)) * (pm25 - 55.5) + 151);
+            if (pm25 <= 250.4) return Math.round(((300 - 201) / (250.4 - 150.5)) * (pm25 - 150.5) + 201);
+            if (pm25 <= 500.4) return Math.round(((500 - 301) / (500.4 - 250.5)) * (pm25 - 250.5) + 301);
+            return 500;
         }
 
         window.onload = () => {
